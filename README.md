@@ -51,12 +51,62 @@ tile of a 2×2 mood-board collage.
 
 ## Results
 
-See [`results/REPORT.md`](results/REPORT.md) and the results page in
-[`site/index.html`](site/index.html).
+100 AI-generated and 100 real images from
+[`Hemg/AI-Generated-vs-Real-Images-Datasets`](https://huggingface.co/datasets/Hemg/AI-Generated-vs-Real-Images-Datasets),
+14 repost transforms, 3 open-source detectors, run on a laptop CPU. Full tables
+are in [`results/REPORT.md`](results/REPORT.md), raw per-image rows in
+`results/*.csv`, and the results page is [`site/index.html`](site/index.html).
+
+**1. Whether metadata survives depends on the code, not the edit.** The same
+resize, crop or format change kept the IPTC AI tag 100% of the time through
+macOS `sips` and carefully written Pillow code, and 0% of the time through
+plain Pillow or OpenCV, which is what most upload pipelines look like.
+Screenshots and collages always start a new file, so they carry nothing.
+
+**2. Content Credentials never survived an edit.** A *valid* C2PA manifest
+survived 0% of edits in every tool. C2PA proves a file is untouched. It
+cannot follow an image once anyone outside a C2PA-aware tool changes it.
+
+**3. Classifier thresholds break under reposts even when ranking holds up.**
+The strongest detector (`Organika/sdxl-detector`) caught 45% of unedited AI
+images at a 5% false-positive rate. On phone screenshots it caught **0%**,
+even though its AUROC barely moved (0.81 to 0.80). The screenshot didn't hide
+the AI signal. It shifted every score, so a threshold tuned on clean uploads
+stopped firing. On collage tiles it caught 1%. Compression did the reverse:
+JPEG and WebP re-saves *raised* its catch rate to 56-60%, but also raised
+false positives on real photos from 5% to 8-12%. Of the other two detectors,
+one was close to chance on this data (AUROC 0.55), and the other reached 0.72.
+
+**4. Label memory brings the label back, and keypoints are what make it
+robust.** If every AI image is fingerprinted when it first arrives with intact
+metadata:
+
+| Repost | Metadata (plain Pillow) | + best classifier | + pHash memory | + keypoint memory |
+|---|---|---|---|---|
+| JPEG q85 | 0% | 56% | 100% | 100% |
+| Crop to 60% | 0% | 37% | 37% | 99% |
+| Title banner | 0% | 26% | 77% | 100% |
+| Phone screenshot | 0% | 0% | 54% | 100% |
+| 2x2 collage tile | 0% | 1% | 92% | 99% |
+
+Neither memory tier matched a single never-seen real photo by mistake on any
+transform, except one pHash lookup at 25% scale (1%). Every false label in the
+full stack came from the classifier layer (at most 12%, on heavy JPEG and
+WebP).
+
+**What this suggests for a platform.** Treat the IPTC tag and C2PA as a way to
+*seed* a label, then attach that label to the image's content (a fingerprint
+index) rather than to the file. Recalibrate classifier thresholds on reposted
+content (screenshots, collages, compressed copies), not only on clean uploads.
+
+**Limits of this run.** It used 100 images per class from a single dataset.
+The memory results assume every AI original was labelled once, which is the
+best case. The detectors are small public models, not Pinterest's
+classifiers.
 
 ## Run it
 
-Needs Python 3.11 or 3.12. Intel Macs can only use PyTorch 2.2.2, which doesn't
+Needs Python 3.10, 3.11 or 3.12. Intel Macs can only use PyTorch 2.2.2, which doesn't
 support newer Python.
 
 ```bash

@@ -1,0 +1,22 @@
+{
+  "n_ai": 100,
+  "n_real": 100,
+  "n_metadata": 20,
+  "tools": [
+    "pillow",
+    "pillow_careful",
+    "opencv",
+    "sips"
+  ],
+  "c2pa": true,
+  "detectors": [
+    "umm-maybe/AI-image-detector",
+    "Organika/sdxl-detector",
+    "dima806/ai_vs_real_image_detection"
+  ],
+  "max_side": 768,
+  "seed": 0,
+  "data_dir": "data/",
+  "created": "2026-12-06 22:10",
+  "dataset": "Hemg/AI-Generated-vs-Real-Images-Datasets"
+}

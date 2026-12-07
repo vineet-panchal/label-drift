@@ -156,6 +156,16 @@ def _write_csv(path: Path, rows: list[dict]) -> None:
         w.writerows(rows)
 
 
+def _load_all(paths, max_side: int) -> list[Image.Image]:
+    out = []
+    for p in paths:
+        try:
+            out.append(load_rgb(p, max_side))
+        except Exception as exc:  # missing or half-written download
+            print(f"  skipping {p.name}: {type(exc).__name__}")
+    return out
+
+
 def run(
     data_dir: str | Path,
     out_dir: str | Path,
@@ -171,8 +181,8 @@ def run(
     real_paths = sample(list_images(data_dir / "real"), n_per_class, seed)
     if not ai_paths or not real_paths:
         raise SystemExit(f"need images in {data_dir}/ai and {data_dir}/real (run `labeldrift fetch`)")
-    ai = [load_rgb(p, max_side) for p in ai_paths]
-    real = [load_rgb(p, max_side) for p in real_paths]
+    ai = _load_all(ai_paths, max_side)
+    real = _load_all(real_paths, max_side)
     tools = B.available_backends()
     print(f"{len(ai)} AI + {len(real)} real images; tools: {', '.join(tools)}; C2PA: {c2pa_available()}")
 

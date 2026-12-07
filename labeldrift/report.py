@@ -180,16 +180,23 @@ def bar_chart(rows: list[str], row_labels: dict, series: list[tuple[str, list]],
     plot_w = width - left - right
     height = top + len(rows) * (group_h + gap_r) + 26
     out = [f'<svg viewBox="0 0 {width} {height}" role="img" aria-label="{html.escape(title)}" class="chart">']
+    # legend
+    lx, ly = left, 8
+    for i, (name, _) in enumerate(series):
+        w_item = 24 + 7.2 * len(name)
+        if lx + w_item > width and lx > left:
+            lx, ly = left, ly + 18
+        out.append(f'<rect x="{lx}" y="{ly}" width="10" height="10" rx="2" fill="{SERIES[i]}"/>')
+        out.append(f'<text x="{lx + 15}" y="{ly + 9}" class="legend">{html.escape(name)}</text>')
+        lx += w_item
+    legend_extra = ly - 8
+    top += legend_extra
+    height += legend_extra
+    out[0] = f'<svg viewBox="0 0 {width} {height}" role="img" aria-label="{html.escape(title)}" class="chart">'
     for tick in (0, 0.25, 0.5, 0.75, 1.0):
         x = left + tick * plot_w
         out.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{top - 6}" y2="{height - 22}" class="grid"/>')
         out.append(f'<text x="{x:.1f}" y="{height - 6}" class="tick" text-anchor="middle">{int(tick * 100)}%</text>')
-    # legend
-    lx = left
-    for i, (name, _) in enumerate(series):
-        out.append(f'<rect x="{lx}" y="8" width="10" height="10" rx="2" fill="{SERIES[i]}"/>')
-        out.append(f'<text x="{lx + 15}" y="17" class="legend">{html.escape(name)}</text>')
-        lx += 22 + 7.2 * len(name)
     for r, row in enumerate(rows):
         y0 = top + r * (group_h + gap_r)
         out.append(
@@ -302,7 +309,7 @@ def build_site(summary: dict, site_dir: Path, repo_url: str = "https://github.co
 
     demo = run.get("demo", False)
     tiles = [
-        (_pct(hl["metadata_kept_avg_repost"]), "of AI images keep a metadata label after a typical repost"),
+        (_pct(hl["metadata_kept_avg_repost"]), "of AI images keep a metadata label when reposts go through plain server code (Pillow)"),
         (_pct(hl["full_stack_kept_avg_repost"]), "keep a label with classifier + label memory stacked on top"),
     ]
     if hl.get("best_classifier_worst_transform"):
